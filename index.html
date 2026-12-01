@@ -78,19 +78,6 @@
               </button>
               <label><input id="grid" type="checkbox" checked /> Grid</label
               ><label><input id="snap" type="checkbox" checked /> Snap</label>
-              <select
-                id="snap-size"
-                aria-label="Grid and snap size in HUD units"
-                title="Grid and snap size in HUD units"
-              >
-                <option value="1">1 unit</option>
-                <option value="2">2 units</option>
-                <option value="4">4 units</option>
-                <option value="8" selected>8 units</option>
-                <option value="16">16 units</option>
-                <option value="32">32 units</option>
-                <option value="64">64 units</option>
-              </select>
               <span id="zoom">100%</span>
             </div>
             <div
@@ -149,6 +136,10 @@
                 <p id="asset-summary" class="hint">
                   Browse converted 2D materials or stock fonts.
                 </p>
+                <label id="material-size-control">
+                  Thumbnail size
+                  <input id="material-thumbnail-size" type="range" min="50" max="100" step="5" value="100" />
+                </label>
                 <p id="asset-cache-status" class="hint" role="status"></p>
                 <div id="asset-list" aria-label="Asset thumbnails"></div>
                 <div id="local-browser" hidden>

@@ -3,6 +3,29 @@ import { number, token } from "./document.js";
 import { Renderer } from "./renderer.js";
 import { visualBounds, resizeText } from "./text-controls.js";
 
+const fineGridZoom = 7.5;
+
+export function canvasGrid({ width, height }, zoom) {
+  // Aim for the old 8-unit density, then divide each axis into whole cells.
+  const preferred = 8 * Math.min(width / 640, height / 480);
+  // Subdivide each existing cell so the original dots and corners stay aligned.
+  const subdivisions = zoom >= fineGridZoom ? 2 : 1;
+  return {
+    columns: Math.round(width / preferred) * subdivisions,
+    rows: Math.round(height / preferred) * subdivisions,
+    width,
+    height,
+  };
+}
+
+export function snapPoint([x, y], viewport, zoom) {
+  const { columns, rows, width, height } = canvasGrid(viewport, zoom);
+  return [
+    (Math.round((x / width) * columns) * width) / columns,
+    (Math.round((y / height) * rows) * height) / rows,
+  ];
+}
+
 export class Workspace {
   constructor(element, callbacks, resources) {
     this.element = element;
@@ -15,7 +38,6 @@ export class Workspace {
     this.fitted = true;
     this.grid = true;
     this.snap = true;
-    this.snapSize = 8;
     this.space = false;
     this.drag = null;
     this.request = 0;
@@ -226,22 +248,23 @@ export class Workspace {
       let dx = point[0] - drag.start[0];
       let dy = point[1] - drag.start[1];
       const snap = this.snap && !event.altKey;
-      const step = this.snapSize;
       if (drag.type === "move") {
         const originals = drag.project.items.filter(
           (item) => this.callbacks.selection().has(item.id) && !item.locked,
         );
         if (snap && originals.length) {
-          const p = placement(originals[0], project.viewport);
-          // WaW offsets a bordered item's visible rectangle by its thickness.
-          // Snap that visible edge; the grid itself must not inherit the border.
-          const border = originals[0].border
-            ? number(originals[0].thickness)
-            : 0;
-          const x = number(originals[0].rect[0]) + border;
-          const y = number(originals[0].rect[1]) + border;
-          dx = (Math.round((x + dx / p.x.scale) / step) * step - x) * p.x.scale;
-          dy = (Math.round((y + dy / p.y.scale) / step) * step - y) * p.y.scale;
+          const [x, y] = visualBounds(
+            originals[0],
+            project.viewport,
+            this.resources.fonts,
+          );
+          const [targetX, targetY] = snapPoint(
+            [x + dx, y + dy],
+            project.viewport,
+            this.frame.scale,
+          );
+          dx = targetX - x;
+          dy = targetY - y;
         }
         for (const original of originals) {
           const item = project.items.find((entry) => entry.id === original.id);
@@ -267,22 +290,15 @@ export class Workspace {
         const topHandle = [0, 1, 2].includes(drag.handle);
         const bottomHandle = [4, 5, 6].includes(drag.handle);
         if (snap) {
-          const p = placement(item, project.viewport);
-          const snapEdge = (value, axis) => {
-            const origin = axis.offset;
-            return (
-              Math.round((value - origin) / axis.scale / step) *
-                step *
-                axis.scale +
-              origin
-            );
-          };
-          dx = leftHandle
-            ? snapEdge(x + dx, p.x) - x
-            : snapEdge(right + dx, p.x) - right;
-          dy = topHandle
-            ? snapEdge(y + dy, p.y) - y
-            : snapEdge(bottom + dy, p.y) - bottom;
+          const edgeX = leftHandle ? x : right;
+          const edgeY = topHandle ? y : bottom;
+          const [targetX, targetY] = snapPoint(
+            [edgeX + dx, edgeY + dy],
+            project.viewport,
+            this.frame.scale,
+          );
+          dx = targetX - edgeX;
+          dy = targetY - edgeY;
         }
         if (leftHandle) {
           x = Math.min(right, x + dx);
@@ -367,7 +383,7 @@ export class Workspace {
     event.preventDefault();
     const point = this.point(event);
     const factor = Math.exp(-event.deltaY * 0.001);
-    const scale = Math.max(0.08, Math.min(8, this.frame.scale * factor));
+    const scale = Math.max(0.08, Math.min(10, this.frame.scale * factor));
     const rect = this.element.getBoundingClientRect();
     this.frame.x = event.clientX - rect.left - point[0] * scale;
     this.frame.y = event.clientY - rect.top - point[1] * scale;
@@ -461,33 +477,28 @@ export class Workspace {
       ctx.beginPath();
       ctx.rect(...rect);
       ctx.clip();
-      ctx.fillStyle = "#b2cce1bb";
-      const selected = this.selected()[0];
-      const nominal = Math.min(
-        project.viewport.width / 640,
-        project.viewport.height / 480,
+      const { columns, rows, width, height } = canvasGrid(
+        project.viewport,
+        this.frame.scale,
       );
-      const axes = selected
-        ? placement(selected, project.viewport)
-        : {
-            x: { scale: nominal, offset: 0 },
-            y: { scale: nominal, offset: 0 },
-          };
-      const stepX = this.snapSize * axes.x.scale;
-      const stepY = this.snapSize * axes.y.scale;
-      // Anchors determine the coordinate system, but borders are item styling:
-      // selecting a bordered item must not translate the grid's origin.
-      const startX = ((axes.x.offset % stepX) + stepX) % stepX;
-      const startY = ((axes.y.offset % stepY) + stepY) % stepY;
-      if (Math.min(stepX, stepY) * this.frame.scale >= 5) {
-        for (let x = startX; x < project.viewport.width; x += stepX) {
-          for (let y = startY; y < project.viewport.height; y += stepY) {
-            const point = screen([x, y]);
-            // A dark rim keeps points legible over light screenshot references too.
+      if (Math.min(width / columns, height / rows) * this.frame.scale >= 5) {
+        // At high zoom, draw only the dots near the visible portion.
+        const screenStepX = (width / columns) * this.frame.scale;
+        const screenStepY = (height / rows) * this.frame.scale;
+        const firstColumn = Math.max(0, Math.floor(-rect[0] / screenStepX));
+        const lastColumn = Math.min(columns, Math.ceil((this.element.clientWidth - rect[0]) / screenStepX));
+        const firstRow = Math.max(0, Math.floor(-rect[1] / screenStepY));
+        const lastRow = Math.min(rows, Math.ceil((this.element.clientHeight - rect[1]) / screenStepY));
+        for (let column = firstColumn; column <= lastColumn; column += 1) {
+          for (let row = firstRow; row <= lastRow; row += 1) {
+            const [x, y] = screen([
+              (column * width) / columns,
+              (row * height) / rows,
+            ]);
             ctx.fillStyle = "#0c1724aa";
-            ctx.fillRect(point[0] - 0.75, point[1] - 0.75, 3, 3);
+            ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
             ctx.fillStyle = "#b2cce1dd";
-            ctx.fillRect(point[0], point[1], 1.5, 1.5);
+            ctx.fillRect(x - 1, y - 1, 2, 2);
           }
         }
       }

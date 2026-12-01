@@ -338,6 +338,34 @@ label {
   font-weight: normal;
   white-space: normal;
 }
+#material-size-control {
+  align-self: flex-start;
+  padding: 0 8px 5px;
+  font-size: 11px;
+}
+
+#material-thumbnail-size {
+  width: 100px;
+  height: 16px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  accent-color: var(--blue);
+}
+
+#asset-list:not(.font-list) {
+  grid-template-columns: repeat(auto-fill, minmax(calc(150px * var(--material-scale, 1)), 1fr));
+}
+
+#asset-list:not(.font-list) .asset-tile {
+  height: calc(35px + 72px * var(--material-scale, 1));
+}
+
+#asset-list:not(.font-list) .asset-tile img {
+  height: calc(72px * var(--material-scale, 1));
+}
+
 #asset-list.font-list {
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
@@ -834,7 +862,34 @@ pre {
   margin-left: auto;
 }
 #background-opacity {
+  appearance: none;
   flex: 1;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(
+      to right,
+      #9bc9ff var(--opacity-position, 100%),
+      #465462 var(--opacity-position, 100%)
+    )
+    center / calc(100% - 16px) 4px no-repeat;
+}
+
+/* The track spans the centre of the thumb at each end of its travel. */
+#background-opacity::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #9bc9ff;
+}
+
+#background-opacity:disabled {
+  opacity: 0.5;
+}
+
+#background-percent {
+  min-width: 4ch;
+  text-align: right;
 }
 #export-local-items > div {
   display: flex;

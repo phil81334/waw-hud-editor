@@ -13,7 +13,7 @@ import {
   History,
 } from "./document.js";
 import { bounds, setBounds, fontFor, axis } from "./layout.js";
-import { Workspace } from "./workspace.js";
+import { Workspace, snapPoint } from "./workspace.js";
 import { AssetTray } from "./assets.js";
 import { visualBounds, moveVisualTo } from "./text-controls.js";
 import { ModExport } from "./mod-export.js";
@@ -316,15 +316,10 @@ async function loadAssets() {
 }
 
 function placeItem(item, point) {
-  moveVisualTo(item, point, project.viewport, resources.fonts);
-  if (workspace.snap) {
-    for (const coordinate of [0, 1]) {
-      item.rect[coordinate] = token(
-        Math.round(number(item.rect[coordinate]) / workspace.snapSize) *
-          workspace.snapSize,
-      );
-    }
-  }
+  const position = workspace.snap
+    ? snapPoint(point, project.viewport, workspace.frame.scale)
+    : point;
+  moveVisualTo(item, position, project.viewport, resources.fonts);
 }
 
 function add(kind, materialValue = null, point = null) {
@@ -845,6 +840,13 @@ for (const [id, direction] of [
   });
 }
 bind("fit", () => workspace.fit());
+function updateBackgroundOpacity() {
+  const slider = element("background-opacity");
+  const percent = slider.value + "%";
+  slider.style.setProperty("--opacity-position", percent);
+  element("background-percent").textContent = percent;
+}
+
 function updateBackground() {
   const background = project.background;
   const picture = background && resources.localImages?.get(background.path);
@@ -862,8 +864,7 @@ function updateBackground() {
   element("background-opacity").value = Math.round(
     (background?.opacity ?? 1) * 100,
   );
-  element("background-percent").textContent =
-    element("background-opacity").value + "%";
+  updateBackgroundOpacity();
   for (const id of [
     "background-visible",
     "background-opacity",
@@ -926,7 +927,7 @@ element("background-visible").addEventListener("change", (event) => {
 element("background-opacity").addEventListener("input", (event) => {
   if (project.background) {
     project.background.opacity = Number(event.target.value) / 100;
-    element("background-percent").textContent = event.target.value + "%";
+    updateBackgroundOpacity();
     workspace.draw();
   }
 });
@@ -943,10 +944,6 @@ element("grid").addEventListener("change", (event) => {
 });
 element("snap").addEventListener("change", (event) => {
   workspace.snap = event.target.checked;
-});
-element("snap-size").addEventListener("change", (event) => {
-  workspace.snapSize = Number(event.target.value);
-  workspace.draw();
 });
 
 function syncResolution() {

@@ -61,6 +61,13 @@ export class AssetTray {
     for (const mode of ["materials", "fonts", "local"]) {
       element(`${mode}-tab`).addEventListener("click", () => this.open(mode));
     }
+    const thumbnailSize = element("material-thumbnail-size");
+    thumbnailSize.addEventListener("input", () => {
+      element("asset-list").style.setProperty(
+        "--material-scale",
+        Number(thumbnailSize.value) / 100,
+      );
+    });
     element("asset-search").addEventListener("input", () => {
       this.tabs[this.mode].query = element("asset-search").value;
       this.tabs[this.mode].scroll = 0;
@@ -243,6 +250,7 @@ export class AssetTray {
         String(mode === this.mode),
       );
     }
+    element("material-size-control").hidden = this.mode !== "materials";
     list.hidden = this.mode === "local";
     element("local-browser").hidden = this.mode !== "local";
     if (this.mode === "local") {
