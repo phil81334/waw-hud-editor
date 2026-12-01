@@ -50,6 +50,7 @@ export class Workspace {
         this.draw();
       }
     }).observe(element);
+    element.addEventListener("dblclick", (event) => this.selectGroupMember(event));
     element.addEventListener("pointerdown", (event) => this.down(event));
     element.addEventListener("pointermove", (event) => this.move(event));
     element.addEventListener("pointerup", (event) => this.up(event));
@@ -133,6 +134,37 @@ export class Workspace {
     ];
   }
 
+  hitLayer(point, project) {
+    return [...project.items].reverse().find((item) => {
+      if (item.hidden || !item.visible || item.locked) {
+        return false;
+      }
+      const [x, y, w, h] = visualBounds(
+        item,
+        project.viewport,
+        this.resources.fonts,
+      );
+      return (
+        point[0] >= x &&
+        point[0] <= x + w &&
+        point[1] >= y &&
+        point[1] <= y + h
+      );
+    });
+  }
+
+  selectGroupMember(event) {
+    if (event.button !== 0 || event.shiftKey || this.space) {
+      return;
+    }
+    const project = this.callbacks.project();
+    const hit = this.hitLayer(this.point(event), project);
+    if (hit?.group) {
+      this.callbacks.select(new Set([hit.id]));
+      this.draw();
+    }
+  }
+
   down(event) {
     if (event.target !== this.overlay) {
       return;
@@ -172,22 +204,7 @@ export class Workspace {
           id: selected[0].id,
         };
       } else {
-        const hit = [...project.items].reverse().find((item) => {
-          if (item.hidden || !item.visible || item.locked) {
-            return false;
-          }
-          const [x, y, w, h] = visualBounds(
-            item,
-            project.viewport,
-            this.resources.fonts,
-          );
-          return (
-            point[0] >= x &&
-            point[0] <= x + w &&
-            point[1] >= y &&
-            point[1] <= y + h
-          );
-        });
+        const hit = this.hitLayer(point, project);
         if (hit) {
           const ids = new Set(
             event.shiftKey
@@ -196,7 +213,9 @@ export class Workspace {
                 ? this.callbacks.selection()
                 : [],
           );
-          const members = hit.group
+          // Keep an individually selected member active when starting its drag.
+          const individual = !event.shiftKey && ids.size === 1 && ids.has(hit.id);
+          const members = hit.group && !individual
             ? project.items.filter((item) => item.group === hit.group)
             : [hit];
           for (const member of members) {

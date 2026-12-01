@@ -19,7 +19,7 @@ No development tools needed. Windows needs [WebView2](https://developer.microsof
 ## Make a HUD
 
 - Add text or rectangles, or click/drag thumbnails from **Materials**, **Fonts** and **Local images** onto the canvas.
-- Drag to move, use handles to resize, and change exact values in Properties. The grid automatically fits the preview from corner to corner. Snap aligns layers to its dots. Grid spacing halves at 750% zoom. Wheel zooms up to 1,000%; Space + drag pans. Drag layers to reorder; double-click to rename. Undo/redo is included.
+- Drag to move, use handles to resize, and change exact values in Properties. The grid automatically fits the preview from corner to corner. Snap aligns layers to its dots. Grid spacing halves at 750% zoom. Wheel zooms up to 1,000%; Space + drag pans. Drag layers to reorder; double-click to rename. Double-click a grouped layer on the canvas to select and move it individually. Undo/redo is included.
 - **Background…** adds an editor-only screenshot reference. **Save** keeps your editable `.wawhud` project.
 - Local PNG/JPG/WebP/BMP/TGA images work before conversion. Projects save links, so keep those files in place. For game use, convert them into **2D materials** in Asset Manager. In **Materials**, click **Rescan**, select the existing local-image layer, click **Assign converted material…**, then click its material thumbnail. Position and size are kept.
 
