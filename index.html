@@ -116,6 +116,17 @@
                   placeholder="Find a 2D material…"
                   aria-label="Search assets"
                 />
+                <label id="material-size-control">
+                  Thumbnail size
+                  <input
+                    id="material-thumbnail-size"
+                    type="range"
+                    min="50"
+                    max="100"
+                    step="5"
+                    value="100"
+                  />
+                </label>
                 <button
                   id="reload-assets"
                   title="Rescan after converting or installing assets"
@@ -136,10 +147,6 @@
                 <p id="asset-summary" class="hint">
                   Browse converted 2D materials or stock fonts.
                 </p>
-                <label id="material-size-control">
-                  Thumbnail size
-                  <input id="material-thumbnail-size" type="range" min="50" max="100" step="5" value="100" />
-                </label>
                 <p id="asset-cache-status" class="hint" role="status"></p>
                 <div id="asset-list" aria-label="Asset thumbnails"></div>
                 <div id="local-browser" hidden>

@@ -339,8 +339,8 @@ label {
   white-space: normal;
 }
 #material-size-control {
-  align-self: flex-start;
-  padding: 0 8px 5px;
+  flex: 0 0 auto;
+  white-space: nowrap;
   font-size: 11px;
 }
 
@@ -907,4 +907,26 @@ pre {
 }
 #asset-search {
   min-width: 100px;
+}
+
+#asset-tray.collapsed #material-size-control {
+  display: none;
+}
+
+@media (max-width: 1320px) {
+  .asset-toolbar {
+    gap: 3px;
+  }
+
+  .asset-toolbar button {
+    padding-inline: 4px;
+  }
+
+  #asset-search {
+    min-width: 46px;
+  }
+
+  #material-thumbnail-size {
+    width: 48px;
+  }
 }
