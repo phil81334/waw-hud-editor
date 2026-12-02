@@ -4,9 +4,9 @@ Design static World at War HUDs without writing `.inc` code. Place text, rectang
 
 WaW HUD Editor is not affiliated with Treyarch, Activision or any modding community.
 
-![WaW HUD Editor](images/waw-hud-editor.png)
+![WaW HUD Editor](https://raw.githubusercontent.com/phil81334/waw-hud-editor/a28bb9663728b6ca7d6756f6d113255b81a6f0b7/images/preview.png)
 
-More screenshots: [In-game result](images/waw-hud-editor-in-game.png) · [Local images](images/waw-hud-editor-local-images.png)
+More screenshots: [In-game result](https://raw.githubusercontent.com/phil81334/waw-hud-editor/v0.1.0/images/waw-hud-editor-in-game.png) · [Local images](https://raw.githubusercontent.com/phil81334/waw-hud-editor/v0.1.0/images/waw-hud-editor-local-images.png)
 
 ## Download and run
 
